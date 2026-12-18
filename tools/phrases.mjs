@@ -7,8 +7,10 @@ for (const [code, lang] of Object.entries(LANGS)) {
   const set = new Set([lang.ui.start, ...lang.ui.praise]);
   for (const l of lang.letters) {
     set.add(l.name);
-    set.add(l.word);
-    set.add(lang.ui.isFor(l.name, l.word));
+    for (const { word } of l.words) {
+      set.add(word);
+      set.add(lang.ui.isFor(l.name, word));
+    }
   }
   out[code] = [...set];
 }

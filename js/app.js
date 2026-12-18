@@ -82,10 +82,18 @@ function renderGrid() {
 
 // ---------------------------------------------------------------- card
 
-function current() { return app.lang.letters[app.index]; }
+/** The current letter together with the word picked for it. */
+function current() {
+  const l = app.lang.letters[app.index];
+  return { ...l, ...l.words[app.wordIdx ?? 0] };
+}
+
+// Compare letters ignoring accents (Á = A) but keeping Ñ different from N.
+const plain = s => s.normalize('NFD').replace(/[\u0301\u0308]/g, '').normalize('NFC').toLocaleLowerCase();
 
 function wordWithHighlight(word, letter) {
-  const i = word.toLocaleLowerCase(app.lang.code).indexOf(letter.toLocaleLowerCase(app.lang.code));
+  // Same length before/after because only combining accents are removed.
+  const i = plain(word).indexOf(plain(letter));
   const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
   if (i === -1) return esc(word);
   return `${esc(word.slice(0, i))}<span class="hl">${esc(word.slice(i, i + letter.length))}</span>${esc(word.slice(i + letter.length))}`;
@@ -100,6 +108,8 @@ function openCard(i) {
 function renderCard(i) {
   const n = app.lang.letters.length;
   app.index = (i + n) % n;
+  const l = app.lang.letters[app.index];
+  app.wordIdx = store.nextWord(app.lang.code, l.letter, l.words.length);
   const item = current();
   const card = $('#card');
   card.style.setProperty('--card-color', CARD_COLORS[app.index % CARD_COLORS.length]);
@@ -137,6 +147,8 @@ $('.nav-btn.next').addEventListener('click', () => step(1));
 $('#card-letter').addEventListener('click', () => { if (app.busy) return; wiggle($('#card-letter')); say(current().name); });
 $('#card-picture').addEventListener('click', () => { if (app.busy) return; wiggle($('#card-emoji')); say(current().word); });
 $('#btn-listen').addEventListener('click', () => { if (!app.busy) sayLetterIntro(); });
+// Another word for the same letter
+$('#btn-shuffle').addEventListener('click', () => { if (!app.busy) step(0); });
 
 // Swipe left/right on the card
 (function swipe() {
@@ -210,7 +222,7 @@ async function yourTurn() {
     micBtn.style.transform = '';
     label.textContent = '';
 
-    store.recordTry(lang, item.letter);
+    store.recordTry(lang, item.letter, item.word);
 
     // 3. Let her hear herself.
     if (blob) {
@@ -315,9 +327,9 @@ function renderParent() {
     const tr = document.createElement('tr');
     tr.innerHTML = `
       <td>${item.letter}</td>
-      <td>${item.emoji} ${item.word}</td>
+      <td>${item.words.slice(0, 3).map(w => w.emoji).join(' ')} ${item.words.length} words</td>
       <td>${p.tries}</td>
-      <td>${p.lastTry ? new Date(p.lastTry).toLocaleDateString() : '—'}
+      <td>${p.lastTry ? `${new Date(p.lastTry).toLocaleDateString()}${p.lastWord ? ` · ${p.lastWord}` : ''}` : '—'}
           <button class="play-btn" disabled aria-label="Play recording">▶</button></td>
       <td><button class="star-toggle ${p.mastered ? 'on' : ''}" aria-label="Said well">⭐</button></td>`;
     const star = tr.querySelector('.star-toggle');
@@ -351,7 +363,7 @@ $('#btn-test-voice').addEventListener('click', () => {
   const lang = LANGS[app.parentLang];
   const s = store.getSettings(app.parentLang);
   const item = lang.letters[1];
-  speak(lang.ui.isFor(item.name, item.word), { lang, voiceName: s.voiceName, rate: s.rate });
+  speak(lang.ui.isFor(item.name, item.words[0].word), { lang, voiceName: s.voiceName, rate: s.rate });
 });
 $('#btn-reset').addEventListener('click', async () => {
   const lang = LANGS[app.parentLang];
@@ -379,4 +391,6 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopS
 // Offline support
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
+  // Fill in any voice clips not yet saved for offline use.
+  navigator.serviceWorker.ready.then(r => r.active?.postMessage('cache-clips')).catch(() => {});
 }

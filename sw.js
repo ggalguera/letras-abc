@@ -1,7 +1,10 @@
 // Offline support: cache the app files so it opens without internet.
-// Bump VERSION whenever any file changes so devices pick up the update.
-const VERSION = 'v6';
+// Bump VERSION whenever any app file changes so devices pick up the update.
+const VERSION = 'v7';
 const CACHE = `letras-abc-${VERSION}`;
+// Voice clips live in their own cache that survives app updates: their file
+// names change whenever their content does, so old ones never go stale.
+const CLIPS = 'letras-abc-clips';
 const FILES = [
   './',
   'index.html',
@@ -21,35 +24,78 @@ const FILES = [
   'audio/silence.mp3',
 ];
 
-// Every recorded voice clip listed in audio/manifest.json.
-async function clipFiles() {
-  try {
-    const m = await (await fetch('audio/manifest.json', { cache: 'no-cache' })).json();
-    return Object.values(m.clips).flatMap(c => Object.values(c));
-  } catch {
-    return [];
-  }
+const isClip = url => /\/audio\/(en|es)\/[0-9a-f]+\.mp3$/.test(new URL(url).pathname);
+
+// Download every clip listed in audio/manifest.json that isn't saved yet,
+// a few at a time. A failed clip is skipped (it's fetched when first played)
+// so one bad connection moment doesn't break offline mode.
+let caching = null;
+function cacheClips() {
+  caching ??= (async () => {
+    let manifest;
+    try {
+      manifest = await (await fetch('audio/manifest.json', { cache: 'no-cache' })).json();
+    } catch {
+      return;
+    }
+    const wanted = new Set(Object.values(manifest.clips).flatMap(c => Object.values(c))
+      .map(p => new URL(p, self.registration.scope).href));
+    const cache = await caches.open(CLIPS);
+    // Remove clips no longer used, keep the rest.
+    for (const req of await cache.keys()) if (!wanted.has(req.url)) await cache.delete(req);
+    const have = new Set((await cache.keys()).map(r => r.url));
+    const todo = [...wanted].filter(u => !have.has(u));
+    const worker = async () => {
+      while (todo.length) {
+        const url = todo.pop();
+        try {
+          const res = await fetch(url);
+          if (res.ok) await cache.put(url, res);
+        } catch { /* try again on a later visit */ }
+      }
+    };
+    await Promise.all(Array.from({ length: 6 }, worker));
+  })().finally(() => { caching = null; });
+  return caching;
 }
 
 self.addEventListener('install', e => {
-  e.waitUntil((async () => {
-    const c = await caches.open(CACHE);
-    await c.addAll([...FILES, ...(await clipFiles())]);
-    await self.skipWaiting();
-  })());
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
-  e.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+  e.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(k => k !== CACHE && k !== CLIPS).map(k => caches.delete(k)));
+    await self.clients.claim();
+    await cacheClips();
+  })());
 });
 
-// Network first (so updates show up when online), cache as fallback.
+// The page asks for this on each start, so clips missed earlier get filled in.
+self.addEventListener('message', e => {
+  if (e.data === 'cache-clips') e.waitUntil(cacheClips());
+});
+
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+
+  // Clips never change: serve from cache first.
+  if (isClip(e.request.url)) {
+    e.respondWith((async () => {
+      const cached = await caches.match(e.request.url, { cacheName: CLIPS });
+      if (cached) return cached;
+      const res = await fetch(e.request);
+      if (res.ok && res.status === 200) {
+        const copy = res.clone();
+        caches.open(CLIPS).then(c => c.put(e.request.url, copy)).catch(() => {});
+      }
+      return res;
+    })());
+    return;
+  }
+
+  // App files: network first (so updates show up when online), cache as fallback.
   e.respondWith(
     // 'no-cache' makes the browser check for a newer file instead of
     // silently reusing an old copy, so updates reach the iPad.

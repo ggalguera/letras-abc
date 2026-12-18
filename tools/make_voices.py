@@ -38,8 +38,23 @@ LENGTH_SCALE = 1.2
 # Spellings that make the voice pronounce a letter name correctly.
 # The key (as written in js/data.js) is kept; only the spoken text changes.
 PRONOUNCE = {
-    "en": [(r"\bay\b", "eigh")],   # Piper reads "ay" as "eye"
-    "es": [],
+    "en": [
+        (r"\bay\b", "eigh"),            # Piper reads "ay" as "eye"
+        (r"\bJalapeño\b", "holla paynyo"),
+    ],
+    "es": [  # English loanwords, said the way they are said in Mexico
+        (r"\bHalloween\b", "jálouin"),
+        (r"\bHockey\b", "jóquei"),
+        (r"\bHot dog\b", "jot dog"),
+        (r"\bSushi\b", "suchi"),
+        (r"\bEmoji\b", "emóyi"),
+        (r"\bWaffle\b", "uáfol"),
+        (r"\bShow\b", "chou"),
+        (r"\bSnowboard\b", "esnóubord"),
+        (r"\bWalkie-talkie\b", "uoki toki"),
+        (r"\bBowling\b", "bóulin"),
+        (r"\bBrownie\b", "bráuni"),
+    ],
 }
 
 SAMPLE_TEXT = {

@@ -220,6 +220,13 @@ button:focus-visible { outline: 4px solid var(--blue); outline-offset: 4px; }
 .big-btn > * { grid-area: 1 / 1; }
 .big-icon { font-size: clamp(48px, 7vmin, 64px); }
 .big-btn.listen { background: var(--blue); }
+.big-btn.shuffle {
+  align-self: center;
+  width: clamp(80px, 10vmin, 100px);
+  height: clamp(80px, 10vmin, 100px);
+  background: #FFD54F;
+}
+.big-btn.shuffle .big-icon { font-size: clamp(36px, 5vmin, 46px); }
 .big-btn.mic { background: var(--go); transition: transform 0.08s; }
 .big-btn.mic.recording { background: var(--accent); }
 .mic-ring { width: 100%; height: 100%; transform: rotate(-90deg); }
