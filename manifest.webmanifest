@@ -1,0 +1,16 @@
+{
+  "name": "Letras ABC",
+  "short_name": "Letras ABC",
+  "description": "Learn letters and practice talking, in English and Spanish.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#FFF4E0",
+  "theme_color": "#FFF4E0",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

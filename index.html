@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Letras ABC</title>
+  <meta name="theme-color" content="#FFF4E0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Letras ABC">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <main id="app">
+
+    <!-- HOME: pick a language -->
+    <section id="screen-home" class="screen active" aria-label="Home">
+      <h1 class="logo" aria-label="A B C">
+        <span style="--c:#FF6B6B">A</span><span style="--c:#FFB84D">B</span><span style="--c:#4DB6FF">C</span>
+      </h1>
+      <div class="lang-buttons">
+        <button class="lang-btn" data-lang="en"><img class="flag" src="img/flag-en.svg" alt=""><span>English</span></button>
+        <button class="lang-btn" data-lang="es"><img class="flag" src="img/flag-es.svg" alt=""><span>Español</span></button>
+      </div>
+      <button class="parent-gate" aria-label="Parent area (press and hold)">
+        <svg viewBox="0 0 36 36" class="gate-ring"><circle cx="18" cy="18" r="16"/></svg>
+        <span>⚙️</span>
+      </button>
+      <p class="gate-hint">Hold ⚙️ for parents · Mantén ⚙️ para papás</p>
+    </section>
+
+    <!-- GRID: pick a letter -->
+    <section id="screen-grid" class="screen" aria-label="Letters">
+      <header class="topbar">
+        <button class="icon-btn" data-go="home" aria-label="Home">🏠</button>
+        <h2 id="grid-title"></h2>
+        <span class="spacer"></span>
+      </header>
+      <div id="letter-grid" class="letter-grid"></div>
+    </section>
+
+    <!-- CARD: one letter -->
+    <section id="screen-card" class="screen" aria-label="Letter">
+      <header class="topbar">
+        <button class="icon-btn" data-go="grid" aria-label="All letters">🔤</button>
+        <span class="spacer"></span>
+        <div id="card-stars" class="card-stars" aria-hidden="true"></div>
+      </header>
+
+      <div class="card-stage">
+        <button class="nav-btn prev" aria-label="Previous letter">◀</button>
+
+        <div id="card" class="card">
+          <button id="card-letter" class="card-letter" aria-label="Say the letter"></button>
+          <button id="card-picture" class="card-picture" aria-label="Say the word">
+            <span id="card-emoji" class="card-emoji"></span>
+            <span id="card-word" class="card-word"></span>
+          </button>
+        </div>
+
+        <button class="nav-btn next" aria-label="Next letter">▶</button>
+      </div>
+
+      <div class="actions">
+        <button id="btn-listen" class="big-btn listen" aria-label="Listen">
+          <span class="big-icon">🔊</span>
+        </button>
+        <button id="btn-mic" class="big-btn mic" aria-label="Your turn">
+          <svg viewBox="0 0 100 100" class="mic-ring"><circle cx="50" cy="50" r="46"/></svg>
+          <span class="big-icon">🎤</span>
+        </button>
+      </div>
+      <p id="mic-label" class="mic-label"></p>
+    </section>
+
+    <!-- PARENT AREA -->
+    <section id="screen-parent" class="screen" aria-label="Parent area">
+      <header class="topbar">
+        <button class="icon-btn" data-go="home" aria-label="Home">🏠</button>
+        <h2>Parent area · Para papás</h2>
+        <span class="spacer"></span>
+      </header>
+      <div class="parent-body">
+        <div class="tabs" role="tablist">
+          <button class="tab active" data-ptab="en"><img class="mini-flag" src="img/flag-en.svg" alt=""> English</button>
+          <button class="tab" data-ptab="es"><img class="mini-flag" src="img/flag-es.svg" alt=""> Español</button>
+        </div>
+
+        <div class="settings">
+          <label>Voice
+            <select id="voice-select"></select>
+          </label>
+          <label>Speed <span id="rate-value"></span>
+            <input id="rate" type="range" min="0.5" max="1.2" step="0.05">
+          </label>
+          <button id="btn-test-voice" class="small-btn">▶ Test voice</button>
+        </div>
+
+        <p class="parent-help">
+          <b>Voice:</b> the app uses its own recorded voice (★), the same on every device. You can pick a device voice instead.
+          Device voices are also the backup for any word without a recording. For better device voices: on the iPad, Settings → Accessibility → Spoken Content → Voices → Español (México):
+          download an <i>Enhanced</i> or <i>Premium</i> voice (e.g. Paulina). On Windows, use the Edge browser for its
+          free "Natural" voices (Dalia, Jorge), or Settings → Time &amp; language → Speech → Add voices → Español (México).
+        </p>
+        <p class="parent-help">
+          Tap ⭐ when she says a word well. Tap ▶ to hear her latest recording.
+          Starred letters show a star on her letter screen.
+        </p>
+        <table class="progress">
+          <thead><tr><th>Letter</th><th>Word</th><th>Tries</th><th>Last try</th><th>Said well</th></tr></thead>
+          <tbody id="progress-body"></tbody>
+        </table>
+        <button id="btn-reset" class="small-btn danger">Reset this language's progress</button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Celebration overlay -->
+  <div id="celebrate" class="celebrate" aria-live="polite">
+    <div id="celebrate-text" class="celebrate-text"></div>
+  </div>
+
+  <!-- Friendly notice (e.g. microphone blocked) -->
+  <div id="toast" class="toast" role="status"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
